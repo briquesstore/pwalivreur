@@ -18,6 +18,7 @@ export interface Delivery {
   validationCode?: string
   recipientName?: string
   recipientPhone?: string
+  recipientRelation?: string
   gpsLat?: number
   gpsLng?: number
 }

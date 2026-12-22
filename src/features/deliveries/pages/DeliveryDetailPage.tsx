@@ -26,9 +26,10 @@ export default function DeliveryDetailPage({ deliveries, onUpdate }: DeliveryDet
 
   const [code, setCode] = useState('')
   const [verifyLoading, setVerifyLoading] = useState(false)
-  const [recipientType, setRecipientType] = useState<'CLIENT' | 'INTERMEDIARY'>('CLIENT')
+  const hasReferent = !!(delivery?.recipientName || delivery?.recipientPhone)
+  const [recipientType, setRecipientType] = useState<'CLIENT' | 'INTERMEDIARY'>(hasReferent ? 'INTERMEDIARY' : 'CLIENT')
   const [recipientName, setRecipientName] = useState(delivery?.recipientName || delivery?.customerName || '')
-  const [intermediaryRelation, setIntermediaryRelation] = useState('')
+  const [intermediaryRelation, setIntermediaryRelation] = useState(delivery?.recipientRelation || '')
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined)
   const [signatureUrl, setSignatureUrl] = useState<string | undefined>(undefined)
   const [error, setError] = useState('')
@@ -40,6 +41,10 @@ export default function DeliveryDetailPage({ deliveries, onUpdate }: DeliveryDet
   useEffect(() => {
     if (delivery) {
       setRecipientName(delivery.recipientName || delivery.customerName || '')
+      if (delivery.recipientName || delivery.recipientPhone) {
+        setRecipientType('INTERMEDIARY')
+        setIntermediaryRelation(delivery.recipientRelation || '')
+      }
     }
   }, [delivery])
 
@@ -149,6 +154,24 @@ export default function DeliveryDetailPage({ deliveries, onUpdate }: DeliveryDet
         <p className="text-sm"><span className="text-muted">Statut :</span> {STATUS_LABELS[delivery.status] || delivery.status}</p>
       </div>
 
+      {hasReferent && (
+        <div className="bg-primary/5 border border-primary/30 rounded-2xl p-4 space-y-1">
+          <p className="text-sm font-semibold text-primary">Référent sur place</p>
+          <p className="text-xs text-muted">Le client ne sera pas présent : remettez la commande à cette personne.</p>
+          {delivery.recipientName && (
+            <p className="text-sm">
+              {delivery.recipientName}
+              {delivery.recipientRelation && <span className="text-muted"> ({delivery.recipientRelation})</span>}
+            </p>
+          )}
+          {delivery.recipientPhone && (
+            <a href={`tel:${delivery.recipientPhone}`} className="text-sm font-semibold text-primary underline">
+              Appeler {delivery.recipientPhone}
+            </a>
+          )}
+        </div>
+      )}
+
       {delivery.status === 'ASSIGNED' && (
         <button
           onClick={async () => { await startDelivery(delivery.id); await onUpdate() }}
@@ -169,7 +192,11 @@ export default function DeliveryDetailPage({ deliveries, onUpdate }: DeliveryDet
 
       {delivery.status === 'ARRIVED' && (
         <div className="space-y-3">
-          <label className="text-sm text-muted">Code à 6 chiffres du client</label>
+          <label className="text-sm text-muted">
+            {hasReferent
+              ? 'Code à 6 chiffres à demander au référent (envoyé au client dans son application)'
+              : 'Code à 6 chiffres du client (reçu dans son application)'}
+          </label>
           <input
             type="text"
             maxLength={6}
